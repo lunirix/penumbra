@@ -1,24 +1,17 @@
-name: Build Penumbra IPA
-
-on:
-  workflow_dispatch:
-
-jobs:
-  build:
-    runs-on: macos-15
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
+workflows:
+  ios-unsigned-build:
+    name: Build Penumbra IPA
+    max_build_duration: 30
+    instance_type: mac_mini_m2
+    scripts:
       - name: Generate Xcode project if needed
-        run: |
+        script: |
           if [ -f "project.yml" ]; then
             brew install xcodegen
             xcodegen generate
           fi
-
       - name: Build unsigned app
-        run: |
+        script: |
           PROJECT=$(ls -d *.xcodeproj | head -n 1)
           SCHEME="${PROJECT%.xcodeproj}"
           xcodebuild \
@@ -34,15 +27,10 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO \
             clean build
-
       - name: Package IPA
-        run: |
+        script: |
           mkdir -p Payload
           cp -r build/Build/Products/Release-iphoneos/*.app Payload/
           zip -r Penumbra.ipa Payload
-
-      - name: Upload IPA artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: Penumbra-IPA
-          path: Penumbra.ipa
+    artifacts:
+      - Penumbra.ipa
